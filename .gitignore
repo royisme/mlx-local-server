@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual env
+.venv/
+
+# Tests
+.pytest_cache/
+
+# Logs
+logs/
+*.log
+
+# Local env
+.env
+
+# Build artifacts
+*.egg-info/
+
+# Cache
+.cache/
+
+# Docs workflow
+.works/
+
+# macOS
+.DS_Store

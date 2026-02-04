@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.voiceserver.local</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/royzhu/software/myproject/python/voiceserver/scripts/run_server.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.err.log</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/royzhu/software/myproject/python/voiceserver</string>
+</dict>
+</plist>

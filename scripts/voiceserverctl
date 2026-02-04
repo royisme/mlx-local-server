@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="/Users/royzhu/software/myproject/python/voiceserver"
+PLIST_SRC="$ROOT_DIR/deploy/com.voiceserver.local.plist"
+PLIST_DST="$HOME/Library/LaunchAgents/com.voiceserver.local.plist"
+LOG_DIR="$ROOT_DIR/logs"
+
+usage() {
+  cat <<'USAGE'
+Usage: voiceserverctl <start|stop|restart|status|install|uninstall>
+USAGE
+}
+
+install() {
+  mkdir -p "$LOG_DIR"
+  cp "$PLIST_SRC" "$PLIST_DST"
+  launchctl bootstrap gui/"$(id -u)" "$PLIST_DST"
+}
+
+uninstall() {
+  launchctl bootout gui/"$(id -u)" "$PLIST_DST" || true
+  rm -f "$PLIST_DST"
+}
+
+start() {
+  launchctl bootstrap gui/"$(id -u)" "$PLIST_DST"
+}
+
+stop() {
+  launchctl bootout gui/"$(id -u)" "$PLIST_DST"
+}
+
+restart() {
+  stop || true
+  start
+}
+
+status() {
+  launchctl print gui/"$(id -u)"/com.voiceserver.local 2>/dev/null || echo "not running"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  install) install ;;
+  uninstall) uninstall ;;
+  start) start ;;
+  stop) stop ;;
+  restart) restart ;;
+  status) status ;;
+  *) usage; exit 1 ;;
+esac
