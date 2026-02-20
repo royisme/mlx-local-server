@@ -1,0 +1,11 @@
+{
+  "serena":   {"name": "苏瑶 Serena",    "lang": "zh"},
+  "uncle_fu": {"name": "福伯 Uncle Fu",  "lang": "zh"},
+  "vivian":   {"name": "十三 Vivian",    "lang": "zh"},
+  "dylan":    {"name": "晓东 Dylan",     "lang": "zh"},
+  "eric":     {"name": "程川 Eric",      "lang": "zh"},
+  "aiden":    {"name": "艾登 Aiden",     "lang": "en"},
+  "ryan":     {"name": "甜茶 Ryan",      "lang": "en"},
+  "ono_anna": {"name": "小野杏 Ono Anna","lang": "ja"},
+  "sohee":    {"name": "素熙 Sohee",     "lang": "ko"}
+}

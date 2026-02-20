@@ -1,0 +1,37 @@
+{
+  "serena": {
+    "name": "苏瑶",
+    "lang": "zh",
+    "prompt_wav_path": "/Users/royzhu/software/myproject/python/voiceserver/voice_cards/serena.wav",
+    "prompt_text": "其实我真的有发现，我是一个特别善于观察别人情绪的人。",
+    "sample_rate": 24000
+  },
+  "uncle_fu": {
+    "name": "福伯",
+    "lang": "zh",
+    "prompt_wav_path": "/Users/royzhu/software/myproject/python/voiceserver/voice_cards/uncle_fu.wav",
+    "prompt_text": "其实我真的有发现，我是一个特别善于观察别人情绪的人。",
+    "sample_rate": 24000
+  },
+  "vivian": {
+    "name": "十三",
+    "lang": "zh",
+    "prompt_wav_path": "/Users/royzhu/software/myproject/python/voiceserver/voice_cards/vivian.wav",
+    "prompt_text": "其实我真的有发现，我是一个特别善于观察别人情绪的人。",
+    "sample_rate": 24000
+  },
+  "dylan": {
+    "name": "晓东",
+    "lang": "zh-beijing",
+    "prompt_wav_path": "/Users/royzhu/software/myproject/python/voiceserver/voice_cards/dylan.wav",
+    "prompt_text": "其实我真的有发现，我是一个特别善于观察别人情绪的人。",
+    "sample_rate": 24000
+  },
+  "eric": {
+    "name": "程川",
+    "lang": "zh-sichuan",
+    "prompt_wav_path": "/Users/royzhu/software/myproject/python/voiceserver/voice_cards/eric.wav",
+    "prompt_text": "其实我真的有发现，我是一个特别善于观察别人情绪的人。",
+    "sample_rate": 24000
+  }
+}
