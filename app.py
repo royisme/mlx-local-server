@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.responses import Response
 import os
@@ -8,6 +9,17 @@ import os
 from adapters import asr, downloader, tts
 
 app = FastAPI(title="VoiceServer", version="0.1.0")
+
+# CORS — 允许来源通过环境变量配置，默认仅限 Tailscale 本地开发
+_cors_origins = os.getenv("VOICESERVER_CORS_ORIGINS", "").split(",")
+_cors_origins = [o.strip() for o in _cors_origins if o.strip()]
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 # ---------------------------------------------------------------------------
 # Error code mapping
@@ -71,8 +83,18 @@ def preload_models() -> None:
 # ---------------------------------------------------------------------------
 
 @app.get("/health")
+@app.get("/v1/health")
 def health() -> dict:
-    return {"status": "ok"}
+    from config import SETTINGS
+    voice_map = SETTINGS.load_voice_map()
+    return {
+        "status": "ok",
+        "model": SETTINGS.tts_model.split("/")[-1],
+        "voice": SETTINGS.tts_voice,
+        "speed": SETTINGS.tts_speed,
+        "voices": len(voice_map),
+        "model_loaded": tts._MODEL is not None,
+    }
 
 
 @app.get("/v1/models")
@@ -88,18 +110,16 @@ def models_list(request: Request):
 
 
 @app.get("/v1/audio/voices")
-def voices_list(request: Request):
+def voices_list(request: Request, lang: str | None = Query(default=None)):
     _check_auth(request)
     from config import SETTINGS
 
     voice_map = SETTINGS.load_voice_map()
-    voices = []
-    for vid, cfg in voice_map.items():
-        voices.append({
-            "id": vid,
-            "name": cfg.get("name", vid.capitalize()),
-            "lang": cfg.get("lang", "zh"),
-        })
+    voices = [
+        {"id": vid, "name": cfg.get("name", vid.capitalize()), "lang": cfg.get("lang", "zh")}
+        for vid, cfg in voice_map.items()
+        if lang is None or cfg.get("lang", "zh") == lang
+    ]
     return JSONResponse({"voices": voices})
 
 
@@ -125,9 +145,15 @@ async def transcriptions(request: Request, file: UploadFile = File(...), model: 
 @app.post("/v1/audio/speech")
 async def speech(request: Request, payload: dict):
     _check_auth(request)
+
+    # Validate input early — trim whitespace, reject blank
+    text = (payload.get("input") or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="input is required and must not be empty")
+
     response_format = payload.get("response_format", "mp3")
     stream_flag = bool(payload.get("stream", False))
-    payload = {**payload, "response_format": response_format}
+    payload = {**payload, "input": text, "response_format": response_format}
 
     _MEDIA_TYPES = {
         "mp3": "audio/mpeg",
@@ -137,23 +163,26 @@ async def speech(request: Request, payload: dict):
     media_type = _MEDIA_TYPES.get(response_format, "audio/wav")
 
     try:
-        if stream_flag or response_format == "pcm":
+        # PCM goes through synthesize() which returns raw frames (no RIFF header)
+        # Streaming WAV goes through synthesize_stream() which emits RIFF header + frames
+        if stream_flag:
             stream = tts.synthesize_stream(payload)
-            headers = {}
-            if response_format == "pcm":
-                from config import SETTINGS
-                headers = {
-                    "x-sample-rate": str(SETTINGS.sample_rate),
-                    "x-channels": "1",
-                    "x-sample-format": "s16le",
-                }
-            return StreamingResponse(stream, media_type=media_type, headers=headers)
+            return StreamingResponse(stream, media_type="audio/wav")
         audio = await tts.synthesize(payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
-    return Response(content=audio, media_type=media_type)
+
+    headers = {}
+    if response_format == "pcm":
+        from config import SETTINGS
+        headers = {
+            "x-sample-rate": str(tts._SAMPLE_RATE),
+            "x-channels": "1",
+            "x-sample-format": "s16le",
+        }
+    return Response(content=audio, media_type=media_type, headers=headers)
 
 
 @app.post("/v1/models/download")

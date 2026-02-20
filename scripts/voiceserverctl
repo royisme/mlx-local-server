@@ -5,48 +5,75 @@ ROOT_DIR="/Users/royzhu/software/myproject/python/voiceserver"
 PLIST_SRC="$ROOT_DIR/deploy/com.voiceserver.local.plist"
 PLIST_DST="$HOME/Library/LaunchAgents/com.voiceserver.local.plist"
 LOG_DIR="$ROOT_DIR/logs"
+LABEL="com.voiceserver.local"
+DOMAIN="gui/$(id -u)"
 
 usage() {
   cat <<'USAGE'
-Usage: voiceserverctl <start|stop|restart|status|install|uninstall>
+Usage: voiceserverctl <command>
+
+Commands:
+  install    注册服务并立即启动（首次使用）
+  uninstall  停止并注销服务
+  start      启动已安装的服务
+  stop       停止服务（不注销）
+  restart    重启服务
+  status     查看服务状态
+  logs       实时查看日志
 USAGE
 }
 
 install() {
   mkdir -p "$LOG_DIR"
   cp "$PLIST_SRC" "$PLIST_DST"
-  launchctl bootstrap gui/"$(id -u)" "$PLIST_DST"
+  if launchctl print "$DOMAIN/$LABEL" &>/dev/null; then
+    # 已注册：重新加载 plist 并重启
+    launchctl unload "$PLIST_DST" 2>/dev/null || true
+    launchctl load "$PLIST_DST"
+    echo "已更新并重启: $LABEL"
+  else
+    launchctl bootstrap "$DOMAIN" "$PLIST_DST"
+    echo "已安装并启动: $LABEL"
+  fi
 }
 
 uninstall() {
-  launchctl bootout gui/"$(id -u)" "$PLIST_DST" || true
+  launchctl bootout "$DOMAIN" "$PLIST_DST" 2>/dev/null || true
   rm -f "$PLIST_DST"
+  echo "已注销: $LABEL"
 }
 
 start() {
-  launchctl bootstrap gui/"$(id -u)" "$PLIST_DST"
+  launchctl kickstart "$DOMAIN/$LABEL"
+  echo "已启动: $LABEL"
 }
 
 stop() {
-  launchctl bootout gui/"$(id -u)" "$PLIST_DST"
+  launchctl kill SIGTERM "$DOMAIN/$LABEL"
+  echo "已停止: $LABEL"
 }
 
 restart() {
-  stop || true
-  start
+  launchctl kickstart -k "$DOMAIN/$LABEL"
+  echo "已重启: $LABEL"
 }
 
 status() {
-  launchctl print gui/"$(id -u)"/com.voiceserver.local 2>/dev/null || echo "not running"
+  launchctl print "$DOMAIN/$LABEL" 2>/dev/null || echo "未运行（或未安装）"
+}
+
+logs() {
+  tail -f "$LOG_DIR/voiceserver.log" "$LOG_DIR/voiceserver.err.log"
 }
 
 cmd="${1:-}"
 case "$cmd" in
-  install) install ;;
+  install)   install ;;
   uninstall) uninstall ;;
-  start) start ;;
-  stop) stop ;;
-  restart) restart ;;
-  status) status ;;
-  *) usage; exit 1 ;;
+  start)     start ;;
+  stop)      stop ;;
+  restart)   restart ;;
+  status)    status ;;
+  logs)      logs ;;
+  *)         usage; exit 1 ;;
 esac
