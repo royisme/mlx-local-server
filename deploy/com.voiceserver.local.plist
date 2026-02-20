@@ -4,19 +4,36 @@
 <dict>
   <key>Label</key>
   <string>com.voiceserver.local</string>
+
   <key>ProgramArguments</key>
   <array>
     <string>/Users/royzhu/software/myproject/python/voiceserver/scripts/run_server.sh</string>
   </array>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-  <key>StandardOutPath</key>
-  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.out.log</string>
-  <key>StandardErrorPath</key>
-  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.err.log</string>
+
+  <!-- 保证 PATH 包含 Homebrew 和系统工具（ffmpeg 等） -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+
   <key>WorkingDirectory</key>
   <string>/Users/royzhu/software/myproject/python/voiceserver</string>
+
+  <!-- 开机自启 -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- 崩溃后自动重启，但限速防止循环崩溃 -->
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+
+  <!-- 日志（stdout/stderr 均写入文件，plist 接管轮转） -->
+  <key>StandardOutPath</key>
+  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/royzhu/software/myproject/python/voiceserver/logs/voiceserver.err.log</string>
 </dict>
 </plist>

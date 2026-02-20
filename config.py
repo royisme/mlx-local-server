@@ -1,18 +1,42 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import json
 import os
 from pathlib import Path
+
+# Load .env if present (does nothing if file missing or python-dotenv not installed)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+
+_CUSTOMVOICE_SPEAKERS: dict[str, dict] = {
+    "serena":   {"name": "苏瑶 Serena",   "lang": "zh"},
+    "uncle_fu": {"name": "福伯 Uncle Fu", "lang": "zh"},
+    "vivian":   {"name": "十三 Vivian",   "lang": "zh"},
+    "aiden":    {"name": "艾登 Aiden",    "lang": "en"},
+    "ryan":     {"name": "甜茶 Ryan",     "lang": "en"},
+    "ono_anna": {"name": "小野杏 Ono Anna", "lang": "ja"},
+    "sohee":    {"name": "素熙 Sohee",    "lang": "ko"},
+    "dylan":    {"name": "晓东 Dylan",    "lang": "zh"},
+    "eric":     {"name": "程川 Eric",     "lang": "zh"},
+}
 
 
 @dataclass(frozen=True)
 class Settings:
     cache_dir: Path = Path(os.getenv("VOICESERVER_CACHE_DIR", ".cache/models"))
     asr_model: str = os.getenv("VOICESERVER_ASR_MODEL", "mlx-community/Qwen3-ASR-0.6B-6bit")
-    tts_model: str = os.getenv("VOICESERVER_TTS_MODEL", "mlx-community/VibeVoice-Realtime-0.5B-6bit")
+    tts_model: str = os.getenv("VOICESERVER_TTS_MODEL", "mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit")
+    tts_voice: str = os.getenv("VOICESERVER_TTS_VOICE", "uncle_fu")
+    tts_speed: float = float(os.getenv("VOICESERVER_TTS_SPEED", "1.2"))
     funasr_model: str = os.getenv("VOICESERVER_FUNASR_MODEL", "FunAudioLLM/Fun-ASR-Nano-2512")
+    tts_max_input_chars: int = int(os.getenv("VOICESERVER_TTS_MAX_CHARS", "500"))
+    api_key: str | None = os.getenv("VOICESERVER_API_KEY") or None
     sample_rate: int = 24000
-    tts_chunk_ms: int = 200
     supported_languages: tuple[str, ...] = ("auto",)
     funasr_device: str = os.getenv("VOICESERVER_FUNASR_DEVICE", "cpu")
 
@@ -24,10 +48,19 @@ class Settings:
             "model_aliases",
             {
                 "qwen3-asr-0.6b": self.asr_model,
-                "vibevoice-rt-0.5b": self.tts_model,
+                "qwen3-tts-customvoice-0.6b": self.tts_model,
+                "qwen3-tts-base-0.6b": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
                 "fun-asr-nano-2512": self.funasr_model,
             },
         )
+
+    def load_voice_map(self) -> dict[str, dict]:
+        path = Path("voices.json")
+        if path.exists():
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+        # Default: return CustomVoice built-in speakers
+        return _CUSTOMVOICE_SPEAKERS
 
 
 SETTINGS = Settings()
