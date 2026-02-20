@@ -29,8 +29,8 @@ _CUSTOMVOICE_SPEAKERS: dict[str, dict] = {
 @dataclass(frozen=True)
 class Settings:
     cache_dir: Path = Path(os.getenv("VOICESERVER_CACHE_DIR", ".cache/models"))
-    asr_model: str = os.getenv("VOICESERVER_ASR_MODEL", "mlx-community/Qwen3-ASR-0.6B-6bit")
-    tts_model: str = os.getenv("VOICESERVER_TTS_MODEL", "mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit")
+    asr_model: str = os.getenv("VOICESERVER_ASR_MODEL", "FunAudioLLM/Fun-ASR-Nano-2512")
+    tts_model: str = os.getenv("VOICESERVER_TTS_MODEL", "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice")
     tts_voice: str = os.getenv("VOICESERVER_TTS_VOICE", "uncle_fu")
     tts_speed: float = float(os.getenv("VOICESERVER_TTS_SPEED", "1.2"))
     funasr_model: str = os.getenv("VOICESERVER_FUNASR_MODEL", "FunAudioLLM/Fun-ASR-Nano-2512")
@@ -38,7 +38,7 @@ class Settings:
     api_key: str | None = os.getenv("VOICESERVER_API_KEY") or None
     sample_rate: int = 24000
     supported_languages: tuple[str, ...] = ("auto",)
-    funasr_device: str = os.getenv("VOICESERVER_FUNASR_DEVICE", "cpu")
+    funasr_device: str = os.getenv("VOICESERVER_FUNASR_DEVICE", "cuda")
 
     model_aliases: dict[str, str] = None
 
@@ -49,7 +49,8 @@ class Settings:
             {
                 "qwen3-asr-0.6b": self.asr_model,
                 "qwen3-tts-customvoice-0.6b": self.tts_model,
-                "qwen3-tts-base-0.6b": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit",
+                "qwen3-tts-base-0.6b": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+                "qwen3-tts-0.6b": self.tts_model,
                 "fun-asr-nano-2512": self.funasr_model,
             },
         )
@@ -61,6 +62,11 @@ class Settings:
                 return json.load(f)
         # Default: return CustomVoice built-in speakers
         return _CUSTOMVOICE_SPEAKERS
+
+    def default_voice(self) -> str:
+        """Return the first voice as default."""
+        voice_map = self.load_voice_map()
+        return next(iter(voice_map.keys()))
 
 
 SETTINGS = Settings()
